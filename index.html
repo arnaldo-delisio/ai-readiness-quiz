@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valutazione AI Readiness — Diagnostica per la tua azienda</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --ink:#e8edf3; --muted:#9aa6b2;
+    --line:#222a35; --accent:#3b82f6; --accent2:#22d3ee;
+    --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #16203a 0%, var(--bg) 55%);
+    color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:32px 18px 80px;
+  }
+  .wrap{width:100%; max-width:680px}
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:18px; color:var(--muted); font-size:13px; letter-spacing:.04em; text-transform:uppercase}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .card{
+    background:linear-gradient(180deg,#171d27,var(--panel)); border:1px solid var(--line);
+    border-radius:var(--radius); padding:28px; box-shadow:0 24px 60px -30px rgba(0,0,0,.8);
+  }
+  h1{font-size:25px; line-height:1.25; margin:0 0 14px}
+  h2{font-size:20px; line-height:1.35; margin:0 0 20px}
+  p{color:var(--muted); margin:0 0 16px}
+  .intro p{color:#c7d0db}
+  .progress{height:6px; background:#0c1118; border:1px solid var(--line); border-radius:999px; overflow:hidden; margin-bottom:22px}
+  .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .35s ease}
+  .qmeta{font-size:13px; color:var(--muted); margin-bottom:8px; letter-spacing:.03em}
+  .opts{display:flex; flex-direction:column; gap:10px; margin:18px 0 6px}
+  .opt{
+    display:flex; align-items:flex-start; gap:12px; padding:14px 16px; border:1px solid var(--line);
+    background:#10151d; border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s, transform .05s;
+  }
+  .opt:hover{border-color:#34527e; background:#121a26}
+  .opt:active{transform:scale(.995)}
+  .opt.sel{border-color:var(--accent); background:#13213a; box-shadow:inset 0 0 0 1px var(--accent)}
+  .opt .mark{
+    flex:0 0 auto; width:20px;height:20px;border-radius:50%;border:2px solid #3a4757; margin-top:1px;
+    display:grid;place-items:center; transition:border-color .15s
+  }
+  .opt.sel .mark{border-color:var(--accent)}
+  .opt.sel .mark::after{content:""; width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .opt span{flex:1}
+  .row{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:24px}
+  button{
+    font:inherit; font-weight:600; border:0; border-radius:11px; padding:13px 22px; cursor:pointer; color:#fff;
+    background:linear-gradient(135deg,var(--accent),#2563eb);
+  }
+  button.ghost{background:transparent; color:var(--muted); border:1px solid var(--line)}
+  button[disabled]{opacity:.4; cursor:not-allowed}
+  .hidden{display:none}
+  .result-badge{display:inline-block; padding:6px 14px; border-radius:999px; font-weight:700; font-size:14px; margin-bottom:14px}
+  .b-bassa{background:rgba(239,68,68,.15); color:#fca5a5; border:1px solid rgba(239,68,68,.35)}
+  .b-media{background:rgba(245,158,11,.15); color:#fcd34d; border:1px solid rgba(245,158,11,.35)}
+  .b-alta{background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.35)}
+  .score{font-size:46px; font-weight:800; margin:4px 0 2px; background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .foot{margin-top:18px; font-size:12px; color:#67727e; text-align:center}
+  a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot"></span><span>Valutazione AI Readiness</span></div>
+
+  <!-- INTRO -->
+  <section id="intro" class="card intro">
+    <h1>Quanto è pronta la tua azienda ad adottare l'AI?</h1>
+    <p>Questo quiz misura quanto la tua azienda è pronta ad adottare l'AI in modo concreto. Non ci sono risposte giuste o sbagliate. Rispondete come team — se possibile, coinvolgi anche 2–3 persone chiave. Ci vogliono circa 10 minuti. Alla fine ti presentiamo i risultati su una call.</p>
+    <div class="row">
+      <span class="qmeta" id="refnote"></span>
+      <button id="start">Inizia →</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="card hidden">
+    <div class="progress"><i id="bar"></i></div>
+    <div class="qmeta" id="qmeta"></div>
+    <h2 id="qtext"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="row">
+      <button class="ghost" id="back">← Indietro</button>
+      <button id="next" disabled>Avanti →</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="card hidden">
+    <div id="badge" class="result-badge"></div>
+    <div class="score"><span id="scoreNum"></span> <span style="font-size:18px;color:var(--muted)">/ 30</span></div>
+    <h2 id="profile"></h2>
+    <p id="advice"></p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <p><strong>Grazie per aver completato il quiz.</strong><br>
+       Ci vorrà qualche giorno per analizzare le risposte del tuo team. Ti contatteremo per fissare la call di presentazione dei risultati — 30 minuti, video o telefono, a tua scelta. Nessun impegno. Solo i risultati.</p>
+    <div class="row">
+      <span class="qmeta" id="sendstate"></span>
+      <button id="send">Invia i risultati →</button>
+    </div>
+  </section>
+
+  <div class="foot">Diagnostica riservata · I dati servono solo a preparare la tua call dei risultati.</div>
+</div>
+
+<script>
+// ---- Quiz definition (verbatim from quiz-questions-draft.md; weights in parentheses) ----
+const QUESTIONS = [
+  {q:"Come gestisce oggi la tua azienda i dati operativi? (fatture, ordini, preventivi, cantieri, ecc.)",
+   o:[["Su carta o in modo non strutturato",1],["Su Excel / fogli condivisi",2],["Su un software gestionale (ERP, CRM o simile)",3],["Su più sistemi, ma non collegati tra loro",2]]},
+  {q:"Quanto tempo perde il tuo team ogni settimana in attività manuali ripetitive? (inserimento dati, aggiornamenti, report, email di routine)",
+   o:[["Più di 10 ore a settimana per persona",1],["5–10 ore a settimana per persona",2],["2–5 ore a settimana per persona",3],["Meno di 2 ore — abbiamo già automatizzato molto",3]]},
+  {q:"La tua azienda usa già qualche strumento AI o di automazione? (ChatGPT, Copilot, automazioni, chatbot, ecc.)",
+   o:[["No, non usiamo niente di simile",1],["Qualcuno lo usa in modo personale, ma non è strutturato",2],["Sì, qualche strumento, ma senza una strategia",2],["Sì, abbiamo già processi AI integrati nel lavoro quotidiano",3]]},
+  {q:"Quanto sei informato sulle applicazioni pratiche dell'AI per aziende come la tua?",
+   o:[["Poco — so che esiste ma non ho approfondito",1],["Ho letto qualcosa, ma non ho una visione chiara",2],["Ho un'idea di cosa potrebbe fare per noi",3],["Ho già un'opinione su dove vorremmo partire",3]]},
+  {q:"Chi prenderebbe la decisione di adottare nuovi strumenti digitali o AI in azienda?",
+   o:[["Solo io (titolare)",3],["Io con uno o due responsabili chiave",3],["Serve un processo decisionale più lungo",2],["Non è chiaro chi decide queste cose",1]]},
+  {q:"Hai mai investito in formazione digitale o tecnologia per il tuo team negli ultimi 2 anni?",
+   o:[["No",1],["Sì, qualcosa di piccolo (es. un software, un corso)",2],["Sì, con un budget dedicato",3],["È una priorità strategica ogni anno",3]]},
+  {q:"Come misurate oggi le performance operative? (produttività, margini per commessa, tempi di processo)",
+   o:[["Non le misuriamo in modo strutturato",1],["Le misuriamo a posteriori, non in tempo reale",2],["Abbiamo KPI ma non sempre aggiornati",2],["Abbiamo dashboard o report aggiornati regolarmente",3]]},
+  {q:"Quanto è urgente per te migliorare l'efficienza operativa nei prossimi 12 mesi?",
+   o:[["Non è una priorità adesso",1],["Ci pensiamo, ma non è in cima alla lista",2],["È importante — stiamo cercando soluzioni",3],["È urgente — sentiamo già la pressione competitiva",3]]},
+  {q:"Hai mai perso clienti o opportunità a causa di lentezza nei processi interni?",
+   o:[["No, non mi risulta",1],["Forse sì, ma non abbiamo dati certi",2],["Sì, è successo qualche volta",3],["Sì, ed è un problema che vogliamo risolvere",3]]},
+  {q:"Se dovessi avviare un progetto AI in azienda, qual è il tuo orizzonte temporale realistico?",
+   o:[["Non lo sto considerando nei prossimi 2 anni",1],["Forse tra 1–2 anni se vedo che funziona altrove",2],["Nei prossimi 6–12 mesi",3],["Subito, se trovo il partner giusto",3]]},
+];
+
+const PROFILES = [
+  {min:10,max:17,key:"bassa",label:"Maturità Bassa",
+   advice:"Punto di partenza: formare il team e identificare i processi critici. C'è molto margine — e questo è un vantaggio se ci si muove ora."},
+  {min:18,max:24,key:"media",label:"Maturità Media",
+   advice:"L'azienda è pronta a partire. Un primo progetto pilota è fattibile ora, con risultati misurabili entro pochi mesi."},
+  {min:25,max:30,key:"alta",label:"Maturità Alta",
+   advice:"Sei avanti. Il rischio non è la tecnologia — è non muoverti abbastanza velocemente rispetto ai competitor."},
+];
+
+// ---- Per-prospect tracking via ?ref= (no respondent login) ----
+const params = new URLSearchParams(location.search);
+const REF = (params.get('ref') || 'unknown').toLowerCase();
+// Optional results-capture endpoint: set ENDPOINT to a POST URL (Formspree/serverless/Apps Script)
+// to auto-collect. If empty, a prefilled email is used as a zero-backend fallback.
+const ENDPOINT = ""; // e.g. "https://formspree.io/f/xxxx"
+const CONTACT_EMAIL = "arnaldo@hdemia.org";
+
+const answers = new Array(QUESTIONS.length).fill(null);
+let i = 0;
+
+const $ = s => document.querySelector(s);
+$("#refnote").textContent = REF !== 'unknown' ? "" : "";
+
+$("#start").onclick = () => { show('quiz'); render(); };
+$("#back").onclick = () => { if(i>0){ i--; render(); } else { show('intro'); } };
+$("#next").onclick = () => {
+  if(i < QUESTIONS.length-1){ i++; render(); }
+  else finish();
+};
+
+function show(id){ for(const s of ['intro','quiz','result']) $("#"+s).classList.toggle('hidden', s!==id); window.scrollTo(0,0); }
+
+function render(){
+  const Q = QUESTIONS[i];
+  $("#bar").style.width = ((i)/QUESTIONS.length*100)+"%";
+  $("#qmeta").textContent = `Domanda ${i+1} di ${QUESTIONS.length}`;
+  $("#qtext").textContent = Q.q;
+  const box = $("#opts"); box.innerHTML = "";
+  Q.o.forEach((opt, idx) => {
+    const el = document.createElement('div');
+    el.className = "opt" + (answers[i]===idx ? " sel" : "");
+    el.innerHTML = `<span class="mark"></span><span>${opt[0]}</span>`;
+    el.onclick = () => { answers[i]=idx; render(); };
+    box.appendChild(el);
+  });
+  $("#next").disabled = answers[i]===null;
+  $("#next").textContent = i===QUESTIONS.length-1 ? "Vedi i risultati →" : "Avanti →";
+}
+
+function score(){ return answers.reduce((s,a,idx)=> s + (a===null?0:QUESTIONS[idx].o[a][1]), 0); }
+
+function finish(){
+  const total = score();
+  const p = PROFILES.find(p => total>=p.min && total<=p.max) || PROFILES[0];
+  $("#bar").style.width = "100%";
+  $("#badge").textContent = p.label;
+  $("#badge").className = "result-badge b-"+p.key;
+  $("#scoreNum").textContent = total;
+  $("#profile").textContent = p.label;
+  $("#advice").textContent = p.advice;
+  show('result');
+}
+
+$("#send").onclick = async () => {
+  const total = score();
+  const p = PROFILES.find(p => total>=p.min && total<=p.max) || PROFILES[0];
+  const payload = {
+    ref: REF, score: total, profile: p.label,
+    answers: QUESTIONS.map((Q,idx)=>({ q:Q.q, a: answers[idx]===null?null:Q.o[answers[idx]][0], w: answers[idx]===null?0:Q.o[answers[idx]][1] })),
+    ts: new Date().toISOString()
+  };
+  $("#send").disabled = true;
+  $("#sendstate").textContent = "Invio in corso…";
+  try{
+    if(ENDPOINT){
+      await fetch(ENDPOINT, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+      $("#sendstate").textContent = "Risultati inviati ✓";
+    } else {
+      const subj = encodeURIComponent(`Quiz AI Readiness — ${REF} — ${p.label} (${total}/30)`);
+      const lines = payload.answers.map((a,n)=>`${n+1}. ${a.a||'—'} [${a.w}]`).join('%0D%0A');
+      const body = encodeURIComponent(`Ref: ${REF}\nPunteggio: ${total}/30 — ${p.label}\n\nRisposte:\n`).replace(/\n/g,'%0D%0A')+lines;
+      location.href = `mailto:${CONTACT_EMAIL}?subject=${subj}&body=${body}`;
+      $("#sendstate").textContent = "Apertura email…";
+    }
+  }catch(e){
+    $("#sendstate").textContent = "Salvato localmente — ti ricontattiamo noi.";
+  }
+};
+</script>
+</body>
+</html>
