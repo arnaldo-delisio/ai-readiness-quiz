@@ -147,7 +147,7 @@ const params = new URLSearchParams(location.search);
 const REF = (params.get('ref') || 'unknown').toLowerCase();
 // Optional results-capture endpoint: set ENDPOINT to a POST URL (Formspree/serverless/Apps Script)
 // to auto-collect. If empty, a prefilled email is used as a zero-backend fallback.
-const ENDPOINT = ""; // e.g. "https://formspree.io/f/xxxx"
+const ENDPOINT = "https://quiz-collector.vercel.app/api/collect"; // serverless collector → private GitHub results repo (UNA-49)
 const CONTACT_EMAIL = "arnaldo@hdemia.org";
 
 const answers = new Array(QUESTIONS.length).fill(null);
